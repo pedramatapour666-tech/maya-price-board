@@ -441,12 +441,14 @@
     const W = 340, H = 210, L = 40, R = 96, T = 16, B = 26;
 
     const series = ITEMS
-      .map((it, i) => ({it, color: COLORS[i % COLORS.length]}))
-      .filter(s => s.it.p[0] !== null && s.it.p[0] !== undefined)
-      .map(s => {
-        const base = s.it.p[0];
-        return {it: s.it, color: s.color, pts: s.it.p.map(v => v === null ? null : v / base * 100)};
-      });
+          .map((it, i) => ({it, color: COLORS[i % COLORS.length]}))
+          .map(s => {
+            const first = s.it.p.findIndex(v => v !== null && v !== undefined);
+            if (first < 0) return null;
+            const base = s.it.p[first];
+            return {it: s.it, color: s.color, pts: s.it.p.map(v => v === null ? null : v / base * 100)};
+          })
+          .filter(Boolean);
 
     let min = Infinity, max = -Infinity;
     series.forEach(s => s.pts.forEach(v => {
