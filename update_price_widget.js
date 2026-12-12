@@ -190,9 +190,9 @@ async function main() {
   const fallback = new Set();
 
   if (newDay) {
-    // New trading day: reset hours to [9..hour] if hour >=9 else [9]
-    const startHour = 9;
-    const endHour = hour >= 9 ? hour : 9;
+    // New trading day: reset hours to [0..hour]
+    const startHour = 0;
+    const endHour = hour;
     hours = [];
     for (let h = startHour; h <= endHour; h++) hours.push(h);
 
