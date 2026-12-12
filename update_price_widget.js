@@ -1,0 +1,282 @@
+const fs = require('fs');
+const https = require('https');
+const jalaali = require('jalaali-js');
+
+const DATA_FILE = 'live_data.js';
+const TGJU = 'https://www.tgju.org/profile/';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
+const TR = '۰۱۲۳۴۵۶۷۸۹';
+const PM = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+
+// Items with a live source that should fall back to the last value if the fetch fails
+const LIVE_FALLBACK = new Set(['تتر — آبان تتر']);
+
+function get(url, timeout = 15000) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'fa,en;q=0.9' },
+      timeout,
+    }, (res) => {
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => data += c);
+      res.on('end', () => resolve(data));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+}
+
+function col(body, key) {
+  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = body.match(new RegExp('data-col="' + esc + '"[^>]*>\\s*([\\d.,]+)'));
+  return m ? m[1].replace(/,/g, '') : null;
+}
+
+function rowVal(body, label) {
+  const m = body.match(new RegExp(label + '</td>\\s*<td[^>]*>\\s*([\\d.,]+)'));
+  return m ? m[1].replace(/,/g, '') : null;
+}
+
+function num(s) {
+  if (s === null || s === undefined) return null;
+  const v = parseFloat(String(s).replace(/[^0-9.\-]/g, ''));
+  return isFinite(v) ? v : null;
+}
+
+function faNum(n) {
+  if (n === null || n === undefined || !isFinite(n)) return '—';
+  const s = String(n);
+  return s.split('').map(c => (c >= '0' && c <= '9') ? TR[+c] : c).join('');
+}
+
+function parseNum(s) {
+  if (s === null || s === undefined) return null;
+  const t = String(s)
+    .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
+    .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
+    .replace(/,/g, '');
+  const v = parseFloat(t);
+  return isFinite(v) ? v : null;
+}
+
+const ABANTETHER_API = 'https://alanchand.com/crypto-live?v=ex%3Aabantether';
+
+async function getAbanTether() {
+  const b = await get(ABANTETHER_API, 15000);
+  const j = JSON.parse(b);
+  const html = j && j.parts && j.parts.ex;
+  if (!html) return null;
+
+  // Find the USDT row header, then the buy/sell cells inside that row.
+  const mark = html.indexOf('>تتر<');
+  if (mark < 0) return null;
+  const rowEnd = html.indexOf('</tr>', mark);
+  if (rowEnd < 0) return null;
+  const row = html.slice(mark, rowEnd);
+
+  const buy = parseNum((row.match(/data-l="قیمت خرید">([^<]*)/) || [])[1]);
+  const sell = parseNum((row.match(/data-l="قیمت فروش">([^<]*)/) || [])[1]);
+  if (buy === null && sell === null) return null;
+  if (buy !== null && sell !== null) return (buy + sell) / 2;
+  return buy !== null ? buy : sell;
+}
+
+function nowTehranParts() {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  });
+  const parts = fmt.formatToParts(new Date());
+  const get = t => parts.find(p => p.type === t).value;
+  return {
+    year: +get('year'), month: +get('month'), day: +get('day'),
+    hour: +get('hour'), minute: +get('minute')
+  };
+}
+
+function persianDate(gy, gm, gd) {
+  const j = jalaali.toJalaali(gy, gm, gd);
+  return `${faNum(j.jd)} ${PM[j.jm - 1]} ${faNum(j.jy)}`;
+}
+
+async function fetchCol(slug, ckey) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const b = await get(TGJU + slug, 14000);
+      const v = num(col(b, ckey));
+      if (v !== null) return v;
+    } catch (e) {
+      if (i === 1) throw e;
+    }
+  }
+  return null;
+}
+
+async function getTetherRiyal() {
+  const b = await get(TGJU + 'crypto-tether', 14000);
+  return num(rowVal(b, 'قیمت ریالی'));
+}
+
+function loadData() {
+  const content = fs.readFileSync(DATA_FILE, 'utf8');
+  const m = content.match(/window\.LIVE_DATA\s*=\s*(\{[\s\S]*\})\s*;/);
+  if (!m) throw new Error('LIVE_DATA block not found');
+  return JSON.parse(m[1]);
+}
+
+function saveData(data) {
+  const tmp = DATA_FILE + '.tmp';
+  const js = 'window.LIVE_DATA = ' + JSON.stringify(data) + ';';
+  fs.writeFileSync(tmp, js, 'utf8');
+  fs.renameSync(tmp, DATA_FILE);
+}
+
+function pctChange(last, prev) {
+  if (last === null || prev === null || prev === 0) return null;
+  return (last - prev) / prev * 100;
+}
+
+async function main() {
+  const now = nowTehranParts();
+  const hour = now.hour;
+  const minute = now.minute;
+  const todayStr = persianDate(now.year, now.month, now.day);
+
+  const errs = [];
+
+  // Fetch live values
+  let dollarRial = null, gold18Rial = null, tetherRial = null;
+  let coinBaharRial = null, coinEmamiRial = null, lme = null;
+  let abantetherMid = null;
+
+  try { dollarRial = await fetchCol('price_dollar_rl', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('dollar'); }
+  try { gold18Rial = await fetchCol('geram18', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('gold'); }
+  try { tetherRial = await getTetherRiyal(); } catch (e) { errs.push('tether'); }
+  try { coinBaharRial = await fetchCol('sekeb', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('bahar'); }
+  try { coinEmamiRial = await fetchCol('sekee', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('emami'); }
+  try { lme = await fetchCol('basemetal-london-copper', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('copper'); }
+  try { abantetherMid = await getAbanTether(); } catch (e) { errs.push('abantether'); }
+
+  if (!dollarRial || !gold18Rial) {
+    console.error('Missing core prices (dollar/gold); not updating');
+    process.exit(1);
+  }
+
+  // Derived
+  const copperRialPerTon = (lme && dollarRial) ? lme * dollarRial : null;
+  const copperTomanPerKg = copperRialPerTon ? copperRialPerTon / 1000 / 10 : null;
+
+  // Convert to app units
+  const itemsValues = {
+    'دلار — تیجیو': dollarRial ? dollarRial / 10 : null,         // toman
+    'تتر — تیجیو': tetherRial ? tetherRial / 10 : null,         // toman
+    'تتر — آبان تتر': abantetherMid,                               // mid of AbanTether buy/sell
+    'طلای ۱۸ عیار': gold18Rial ? gold18Rial / 10 : null,        // toman/gram
+    'سکه تمام بهار': coinBaharRial ? coinBaharRial / 10 : null,  // toman
+    'سکه امامی': coinEmamiRial ? coinEmamiRial / 10 : null,      // toman
+    'مس — تیجیو': lme,                                            // USD/ton
+    'مس — هر کیلوگرم': copperTomanPerKg,                          // toman/kg
+  };
+
+  // Load existing data
+  const data = loadData();
+  const newDay = data.date !== todayStr;
+  const oldItems = data.items.map(it => ({ ...it, p: it.p.slice(), ch: { ...it.ch } }));
+  let hours = data.hours.slice();
+  let items = oldItems.map(it => ({ ...it, p: it.p.slice(), ch: { ...it.ch } }));
+
+  const fallback = new Set();
+
+  if (newDay) {
+    // New trading day: reset hours to [9..hour] if hour >=9 else [9]
+    const startHour = 9;
+    const endHour = hour >= 9 ? hour : 9;
+    hours = [];
+    for (let h = startHour; h <= endHour; h++) hours.push(h);
+
+    items = oldItems.map(it => {
+      const val = itemsValues[it.n];
+      const base = it.p.findLast(v => v !== null) ?? null;
+      const lastIdx = hours.length - 1;
+      const p = hours.map((h, i) => {
+        if (i !== lastIdx) return null;
+        if (val !== null) return val;
+        if (LIVE_FALLBACK.has(it.n)) return base;
+        return null;
+      });
+      if (val === null && LIVE_FALLBACK.has(it.n) && base !== null) fallback.add(it.n);
+      return { ...it, p, ch: { h1: null, h3: null, h24: null } };
+    });
+  } else {
+    // Same day: ensure hour exists
+    if (hour < hours[0]) {
+      // before first hour (unlikely), prepend
+      hours.unshift(hour);
+      items.forEach(it => it.p.unshift(null));
+    } else if (hour > hours[hours.length - 1]) {
+      // append missing hours up to current hour
+      for (let h = hours[hours.length - 1] + 1; h <= hour; h++) {
+        hours.push(h);
+        items.forEach(it => {
+          if (LIVE_FALLBACK.has(it.n)) {
+            const last = it.p.findLast(v => v !== null);
+            it.p.push(last !== undefined ? last : null);
+          } else {
+            it.p.push(null);
+          }
+        });
+      }
+    }
+    // Update the current hour's slot
+    const slotIdx = hours.indexOf(hour);
+    if (slotIdx >= 0) {
+      items.forEach((it) => {
+        const val = itemsValues[it.n];
+        if (val !== null) {
+          it.p[slotIdx] = val;
+        } else if (LIVE_FALLBACK.has(it.n)) {
+          const last = it.p.slice(0, slotIdx).findLast(v => v !== null);
+          it.p[slotIdx] = last !== undefined ? last : null;
+          if (it.p[slotIdx] !== null) fallback.add(it.n);
+        }
+      });
+    }
+  }
+
+  // Recompute ch for each item; fallback items keep no change
+  items.forEach((it) => {
+    if (fallback.has(it.n)) {
+      it.ch = { h1: null, h3: null, h24: null };
+      return;
+    }
+    const p = it.p;
+    const len = p.length;
+    const last = p[len - 1];
+    let h1 = null, h3 = null, h24 = null;
+    if (len >= 2) h1 = pctChange(last, p[len - 2]);
+    if (len >= 4) h3 = pctChange(last, p[len - 4]);
+    if (len >= 25) h24 = pctChange(last, p[len - 25]);
+    it.ch = { h1, h3, h24 };
+  });
+
+  data.date = todayStr;
+  data.hours = hours;
+  data.items = items;
+
+  saveData(data);
+
+  // Summary line
+  const dStr = `${todayStr} — ساعت ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
+  const parts = [];
+  for (const [name, val] of Object.entries(itemsValues)) {
+    if (val !== null) parts.push(`${name}=${val}`);
+  }
+  console.log(`OK | ${dStr} | ${parts.join(' ')} | errs=${errs.length ? errs.join(',') : '-'}`);
+}
+
+main().catch(e => {
+  console.error('ERROR:', e.message);
+  process.exit(1);
+});
