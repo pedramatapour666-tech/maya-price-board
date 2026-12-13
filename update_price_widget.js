@@ -144,6 +144,15 @@ async function main() {
   const minute = now.minute;
   const todayStr = persianDate(now.year, now.month, now.day);
 
+  // Skip if the current Tehran hour is already recorded (allows 5-minute scheduler runs)
+  const existing = loadData();
+  const lastHour = existing.hours[existing.hours.length - 1];
+  if (existing.date === todayStr && lastHour === hour &&
+      existing.items.every(it => it.p[it.p.length - 1] !== null && it.p[it.p.length - 1] !== undefined)) {
+    console.log(`Skip: ${todayStr} — ساعت ${faNum(hour)}:۰۰ ثبت شده`);
+    process.exit(0);
+  }
+
   const errs = [];
 
   // Fetch live values
