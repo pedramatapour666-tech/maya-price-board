@@ -2,8 +2,9 @@ name: Update prices
 
 on:
   schedule:
-    # :30 UTC == :00 Tehran (UTC+3:30). GitHub Actions runs in UTC.
-    - cron: '30 * * * *'
+    # :00 UTC == :00 Tehran (UTC+3:30). GitHub Actions runs in UTC.
+  # Temporarily every 2 minutes to verify schedule registration.
+    - cron: '*/2 * * * *'
   workflow_dispatch:
 
 permissions:
