@@ -563,8 +563,8 @@
             renderBars();
           }
 
-          // Self-refresh every hour so an already-open window picks up the latest data
-          setInterval(() => location.reload(), 3600000);
+          // Self-refresh every 10 minutes so an already-open window picks up the latest data
+          setInterval(() => location.reload(), 600000);
     </script>
     </body>
 </html>
