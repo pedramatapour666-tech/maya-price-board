@@ -92,7 +92,7 @@ function nowTehranParts() {
   const get = t => parts.find(p => p.type === t).value;
   return {
     year: +get('year'), month: +get('month'), day: +get('day'),
-    hour: +get('hour'), minute: +get('minute')
+    hour: (+get('hour')) % 24, minute: +get('minute')
   };
 }
 
@@ -219,7 +219,12 @@ async function main() {
       return { ...it, p, ch: { h1: null, h3: null, h24: null } };
     });
   } else {
-    // Same day: ensure hour exists
+    // Same day: remove any stale hours beyond the current one (e.g. a 24:00 marker)
+    if (hour < hours[hours.length - 1]) {
+      hours = hours.slice(0, hour + 1);
+      items = items.map(it => ({ ...it, p: it.p.slice(0, hour + 1) }));
+    }
+    // ensure hour exists
     if (hour < hours[0]) {
       // before first hour (unlikely), prepend
       hours.unshift(hour);
