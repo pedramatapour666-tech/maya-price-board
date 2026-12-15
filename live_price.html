@@ -126,6 +126,7 @@
   }
   @keyframes pulse{50%{opacity:.3;box-shadow:0 0 0 7px rgba(141,255,212,0)}}
   .hero .date{margin-top:9px;font-size:11.5px;opacity:.9}
+  .hero .dayselect{margin-top:6px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--teal-800);font:inherit;font-size:12px}
 
   .search{
     display:flex;align-items:center;gap:10px;
@@ -294,6 +295,7 @@
 
       <div class="live"><i></i>همین لحظه به‌روز</div>
       <div class="date" id="hodate">۱۹ آذر ۱۴۰۵ — ساعت ۱۳:۰۰</div>
+      <select id="daySelect" aria-label="انتخاب تاریخ"></select>
     </div>
   </div>
 
@@ -548,21 +550,48 @@
           });
         }
 
-        renderSeg('h1');
-  buildChart();
-  renderBars();
+        if (window.LIVE_DATA) {
+            const daySelect = document.getElementById('daySelect');
+            const history = window.LIVE_DATA.history || {};
+            const currentDate = window.LIVE_DATA.date;
+            const dates = [currentDate];
+            Object.keys(history).forEach(d => {
+              if (d !== currentDate && !dates.includes(d)) dates.push(d);
+            });
+            daySelect.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+            const saved = localStorage.getItem('maya_day');
+            const startDay = dates.includes(saved) ? saved : currentDate;
+            daySelect.value = startDay;
 
-  if (window.LIVE_DATA) {
-    HOURS = window.LIVE_DATA.hours;
-    ITEMS = window.LIVE_DATA.items;
-    const last = HOURS[HOURS.length - 1];
-    const d = window.LIVE_DATA.date || '۱۹ آذر ۱۴۰۵';
-    document.getElementById('hodate').textContent = d + ' — ساعت ' + fa(last) + ':۰۰';
-    document.getElementById('rdate').textContent = d;
-    document.getElementById('lastHour').textContent = fa(last);
-    renderSeg('h1');
-        buildChart();
-            renderBars();
+            function applyDay(dateStr) {
+              let h, it, d;
+              if (dateStr === currentDate) {
+                h = window.LIVE_DATA.hours;
+                it = window.LIVE_DATA.items;
+                d = currentDate;
+              } else {
+                const entry = history[dateStr];
+                if (!entry) return;
+                h = entry.hours;
+                it = entry.items;
+                d = entry.date || dateStr;
+              }
+              HOURS = h;
+              ITEMS = it;
+              const last = HOURS[HOURS.length - 1];
+              document.getElementById('hodate').textContent = d + ' — ساعت ' + fa(last) + ':۰۰';
+              document.getElementById('rdate').textContent = d;
+              document.getElementById('lastHour').textContent = fa(last);
+              buildChart();
+              renderSeg('h1');
+              renderBars();
+            }
+
+            applyDay(startDay);
+            daySelect.addEventListener('change', () => {
+              localStorage.setItem('maya_day', daySelect.value);
+              applyDay(daySelect.value);
+            });
           }
 
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
