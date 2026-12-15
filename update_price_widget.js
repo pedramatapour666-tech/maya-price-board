@@ -191,8 +191,25 @@ async function main() {
 
   // Load existing data
   const data = loadData();
-  const newDay = data.date !== todayStr;
-  const oldItems = data.items.map(it => ({ ...it, p: it.p.slice(), ch: { ...it.ch } }));
+    const newDay = data.date !== todayStr;
+    const history = data.history || {};
+    if (newDay) {
+      const oldHours = data.hours || [];
+      const has24 = oldHours.includes(24);
+      const keepHours = oldHours.filter(h => h !== 24);
+      if (data.date && keepHours.length) {
+        const historyItems = (data.items || []).map(it => {
+          const p = it.p.slice();
+          if (has24 && p.length === oldHours.length) p.pop();
+          return { ...it, p: p.slice(0, keepHours.length) };
+        });
+        history[data.date] = { date: data.date, hours: keepHours, items: historyItems };
+        const keys = Object.keys(history);
+        if (keys.length > 7) delete history[keys[0]];
+      }
+    }
+    data.history = history;
+    const oldItems = data.items.map(it => ({ ...it, p: it.p.slice(), ch: { ...it.ch } }));
   let hours = data.hours.slice();
   let items = oldItems.map(it => ({ ...it, p: it.p.slice(), ch: { ...it.ch } }));
 
