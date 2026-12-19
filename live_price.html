@@ -403,11 +403,13 @@
       const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
       const entry = d === today ? null : window.LIVE_DATA.history[d];
       ITEMS = entry ? entry.items : window.LIVE_DATA.items;
-      HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
-      buildChart('h1');
-      renderSeg('h1');
-      renderBars();
-      setTimeout(() => renderList('h1'), 0);
+          HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
+          document.body.dataset.items = String(ITEMS.length);
+          buildChart('h1');
+          renderSeg('h1');
+          renderBars();
+          renderList('h1');
+          document.body.dataset.rows = String(document.querySelectorAll('#list .row').length);
     });
 
   const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
