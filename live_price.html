@@ -450,7 +450,8 @@
       const svg = document.getElementById('lineChart');
     const W = 340, H = 210, L = 40, R = 96, T = 16, B = 26;
 
-    const chartItems = ITEMS.filter(it => INDEX_ITEMS.includes(it.n));
+    const normName = s => String(s).replace(/\u200c/g, '').replace(/\s+/g, ' ').trim();
+    const chartItems = ITEMS.filter(it => INDEX_ITEMS.some(x => normName(x) === normName(it.n)));
         const series = chartItems
               .map((it, i) => ({it, color: INDEX_COLORS[i % INDEX_COLORS.length]}))
           .map(s => {
@@ -609,7 +610,22 @@
           }
 
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
-          setInterval(() => location.reload(), 600000);
-    </script>
+                    setInterval(() => location.reload(), 600000);
+
+                    // Ensure the page uses the live items (not the built-in fallback) once data is ready
+                    window.addEventListener('load', () => {
+                      if (!window.LIVE_DATA) return;
+                      const saved = localStorage.getItem('maya_day');
+                      const today = window.LIVE_DATA.date;
+                      const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
+                      const entry = d === today ? null : window.LIVE_DATA.history[d];
+                      ITEMS = entry ? entry.items : window.LIVE_DATA.items;
+                      HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
+                      buildChart('h1');
+                      renderSeg('h1');
+                      renderBars();
+                      renderList('h1');
+                    });
+              </script>
     </body>
 </html>
