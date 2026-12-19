@@ -393,6 +393,21 @@
   const INDEX_ITEMS = ['تتر — الان‌چند', 'طلای ۱۸ عیار — تیجیو', 'سکه امامی', 'مس — جهانی (USD/تن)'];
   const INDEX_COLORS = ['#2563eb', '#0d9488', '#d97706', '#7c3aed'];
 
+  // Use the live data as soon as it is ready, even if the day-selector block above errors
+  window.addEventListener('load', () => {
+    if (!window.LIVE_DATA) return;
+    const saved = localStorage.getItem('maya_day');
+    const today = window.LIVE_DATA.date;
+    const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
+    const entry = d === today ? null : window.LIVE_DATA.history[d];
+    ITEMS = entry ? entry.items : window.LIVE_DATA.items;
+    HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
+    buildChart('h1');
+    renderSeg('h1');
+    renderBars();
+    renderList('h1');
+  });
+
   const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
   function num(v, dec){
@@ -611,21 +626,6 @@
 
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
                     setInterval(() => location.reload(), 600000);
-
-                    // Ensure the page uses the live items (not the built-in fallback) once data is ready
-                    window.addEventListener('load', () => {
-                      if (!window.LIVE_DATA) return;
-                      const saved = localStorage.getItem('maya_day');
-                      const today = window.LIVE_DATA.date;
-                      const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
-                      const entry = d === today ? null : window.LIVE_DATA.history[d];
-                      ITEMS = entry ? entry.items : window.LIVE_DATA.items;
-                      HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
-                      buildChart('h1');
-                      renderSeg('h1');
-                      renderBars();
-                      renderList('h1');
-                    });
               </script>
     </body>
 </html>
