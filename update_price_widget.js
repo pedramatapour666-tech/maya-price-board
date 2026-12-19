@@ -11,6 +11,44 @@ const PM = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مر�
 // Items with a live source that should fall back to the last value if the fetch fails
 const LIVE_FALLBACK = new Set(['تتر — آبان تتر']);
 
+// Canonical display order and source labels
+const ORDER = [
+  'دلار — تیجیو',
+  'دلار — الان‌چند',
+  'تتر — تیجیو',
+  'تتر — الان‌چند',
+  'طلای ۱۸ عیار',
+  'طلای ۱۸ عیار — آلان‌چند',
+  'سکه تمام بهار',
+  'سکه امامی',
+  'سکه امامی — الان‌چند',
+  'سکه بهار آزادی — الان‌چند',
+  'نیم سکه — تیجیو',
+  'نیم سکه — الان‌چند',
+  'ربع سکه — تیجیو',
+  'ربع سکه — الان‌چند',
+  'مس — تیجیو',
+  'مس — هر کیلوگرم'
+];
+const SRC = {
+  'دلار — تیجیو': 'تیجیو · معامله آخر',
+  'دلار — الان‌چند': 'الان‌چند · قیمت فروش',
+  'تتر — تیجیو': 'تیجیو · معامله آخر',
+  'تتر — الان‌چند': 'الان‌چند · قیمت فروش',
+  'طلای ۱۸ عیار': 'تیجیو · معامله آخر',
+  'طلای ۱۸ عیار — آلان‌چند': 'الان‌چند · قیمت فروش ۱۸ عیار',
+  'سکه تمام بهار': 'تیجیو · معامله آخر',
+  'سکه امامی': 'تیجیو · معامله آخر',
+  'سکه امامی — الان‌چند': 'الان‌چند · قیمت فروش',
+  'سکه بهار آزادی — الان‌چند': 'الان‌چند · قیمت فروش',
+  'نیم سکه — تیجیو': 'تیجیو · معامله آخر',
+  'نیم سکه — الان‌چند': 'الان‌چند · قیمت فروش',
+  'ربع سکه — تیجیو': 'تیجیو · معامله آخر',
+  'ربع سکه — الان‌چند': 'الان‌چند · قیمت فروش',
+  'مس — تیجیو': 'تیجیو · مس لندن (LME)',
+  'مس — هر کیلوگرم': 'محاسبه (LME × دلار)'
+};
+
 function get(url, timeout = 15000) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, {
@@ -149,35 +187,41 @@ function loadData() {
   const m = content.match(/window\.LIVE_DATA\s*=\s*(\{.*\})\s*;/);
   if (!m) throw new Error('LIVE_DATA block not found');
   const data = JSON.parse(m[1]);
-  
-  // Ensure AlanChand items exist
-    if (!data.items.some(it => it.n === 'طلای ۱۸ عیار — آلان‌چند')) {
-      data.items.push({
-        n: 'طلای ۱۸ عیار — آلان‌چند',
-        u: 'تومان/گرم',
-        icon: '✦',
-        dec: 0,
-        p: [],
-        ch: { h1: null, h3: null, h24: null }
-      });
-    }
-    for (const it of [
-        { n: 'دلار — الان‌چند', u: 'تومان', dec: 0, icon: '💵' },
-        { n: 'تتر — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
-        { n: 'سکه امامی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
-        { n: 'سکه بهار آزادی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
-        { n: 'نیم سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
-        { n: 'ربع سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
-        { n: 'نیم سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
-        { n: 'ربع سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' }
-      ]) {
-        if (!data.items.some(x => x.n === it.n)) {
-          data.items.push({ n: it.n, u: it.u, icon: it.icon || '💵', dec: it.dec, p: [], ch: { h1: null, h3: null, h24: null } });
-        }
-      }
 
-    return data;
+  // Ensure AlanChand items exist
+  if (!data.items.some(it => it.n === 'طلای ۱۸ عیار — آلان‌چند')) {
+    data.items.push({
+      n: 'طلای ۱۸ عیار — آلان‌چند',
+      u: 'تومان/گرم',
+      icon: '✦',
+      dec: 0,
+      p: [],
+      ch: { h1: null, h3: null, h24: null }
+    });
   }
+  for (const it of [
+    { n: 'دلار — الان‌چند', u: 'تومان', dec: 0, icon: '💵' },
+    { n: 'تتر — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
+    { n: 'سکه امامی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
+    { n: 'سکه بهار آزادی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
+    { n: 'نیم سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
+    { n: 'ربع سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
+    { n: 'نیم سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
+    { n: 'ربع سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' }
+  ]) {
+    if (!data.items.some(x => x.n === it.n)) {
+      data.items.push({ n: it.n, u: it.u, icon: it.icon || '💵', dec: it.dec, p: [], ch: { h1: null, h3: null, h24: null } });
+    }
+  }
+
+  // Canonical order + source label
+  const known = ORDER.filter(n => data.items.some(it => it.n === n));
+  const rest = data.items.filter(it => !ORDER.includes(it.n));
+  data.items = known.map(n => data.items.find(it => it.n === n)).concat(rest);
+  for (const it of data.items) it.src = SRC[it.n] || '';
+
+  return data;
+}
 
 function saveData(data) {
   const tmp = DATA_FILE + '.tmp';
