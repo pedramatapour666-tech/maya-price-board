@@ -85,9 +85,29 @@ async function getAbanTether() {
 async function getAlanGold() {
   try {
     const b = await get('https://alanchand.com/gold-price', 15000);
-    const m = b.match(/هر گرم طلای ۱۸ عیار\s*([۰-۹,]+)/);
+    // AlanChand already quotes toman/gram; no /10 conversion
+    const m = b.match(/data-live="g\.18ayar"[^>]*>\s*([۰-۹۰-۹.,]+)/);
     if (m) return parseNum(m[1]);
   } catch (e) { console.error('AlanGold error', e); }
+  return null;
+}
+
+async function getAlanUsd() {
+  try {
+    const b = await get('https://alanchand.com/currencies-price/usd', 15000);
+    // data-f="s" = sale price, already in toman
+    const m = b.match(/data-live="c\.usd" data-f="s"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+    if (m) return parseNum(m[1]);
+  } catch (e) { console.error('AlanUsd error', e); }
+  return null;
+}
+
+async function getAlanTether() {
+  try {
+    const b = await get('https://alanchand.com/crypto-price/usdt', 15000);
+    const m = b.match(/data-live="x\.usdt"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+    if (m) return parseNum(m[1]);
+  } catch (e) { console.error('AlanTether error', e); }
   return null;
 }
 
@@ -134,20 +154,28 @@ function loadData() {
   if (!m) throw new Error('LIVE_DATA block not found');
   const data = JSON.parse(m[1]);
   
-  // Ensure the new AlanGold item exists in data.items
-  if (!data.items.some(it => it.n === 'طلای ۱۸ عیار — آلان‌چند')) {
-    data.items.push({
-      n: 'طلای ۱۸ عیار — آلان‌چند',
-      u: 'تومان/گرم',
-      icon: '✦',
-      dec: 0,
-      p: [],
-      ch: { h1: null, h3: null, h24: null }
-    });
+  // Ensure AlanChand items exist
+    if (!data.items.some(it => it.n === 'طلای ۱۸ عیار — آلان‌چند')) {
+      data.items.push({
+        n: 'طلای ۱۸ عیار — آلان‌چند',
+        u: 'تومان/گرم',
+        icon: '✦',
+        dec: 0,
+        p: [],
+        ch: { h1: null, h3: null, h24: null }
+      });
+    }
+    for (const it of [
+      { n: 'دلار — الان‌چند', u: 'تومان', dec: 0 },
+      { n: 'تتر — الان‌چند', u: 'تومان', dec: 0 }
+    ]) {
+      if (!data.items.some(x => x.n === it.n)) {
+        data.items.push({ n: it.n, u: it.u, icon: '💵', dec: it.dec, p: [], ch: { h1: null, h3: null, h24: null } });
+      }
+    }
+
+    return data;
   }
-  
-  return data;
-}
 
 function saveData(data) {
   const tmp = DATA_FILE + '.tmp';
@@ -167,21 +195,22 @@ async function main() {
   const minute = now.minute;
   const todayStr = persianDate(now.year, now.month, now.day);
 
-  // Skip if the current Tehran hour is already recorded (allows 5-minute scheduler runs)
-  const existing = loadData();
-  const lastHour = existing.hours[existing.hours.length - 1];
-  if (existing.date === todayStr && lastHour === hour &&
-      existing.items.every(it => it.p[it.p.length - 1] !== null && it.p[it.p.length - 1] !== undefined)) {
-    console.log(`Skip: ${todayStr} — ساعت ${faNum(hour)}:۰۰ ثبت شده`);
-    process.exit(0);
-  }
+  const force = process.argv.includes('force');
+    // Skip if the current Tehran hour is already recorded (allows 5-minute scheduler runs)
+    const existing = loadData();
+    const lastHour = existing.hours[existing.hours.length - 1];
+    if (!force && existing.date === todayStr && lastHour === hour &&
+        existing.items.every(it => it.p[it.p.length - 1] !== null && it.p[it.p.length - 1] !== undefined)) {
+      console.log(`Skip: ${todayStr} — ساعت ${faNum(hour)}:۰۰ ثبت شده`);
+      process.exit(0);
+    }
 
   const errs = [];
 
   // Fetch live values
   let dollarRial = null, gold18Rial = null, tetherRial = null;
   let coinBaharRial = null, coinEmamiRial = null, lme = null;
-  let abantetherMid = null, alanGold18 = null;
+  let abantetherMid = null, alanGold18 = null, alanUsd = null, alanTether = null;
 
   try { dollarRial = await fetchCol('price_dollar_rl', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('dollar'); }
   try { gold18Rial = await fetchCol('geram18', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('gold'); }
@@ -191,6 +220,8 @@ async function main() {
   try { lme = await fetchCol('basemetal-london-copper', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('copper'); }
   try { abantetherMid = await getAbanTether(); } catch (e) { errs.push('abantether'); }
   try { alanGold18 = await getAlanGold(); } catch (e) { errs.push('alangold'); }
+  try { alanUsd = await getAlanUsd(); } catch (e) { errs.push('alanusd'); }
+  try { alanTether = await getAlanTether(); } catch (e) { errs.push('alantether'); }
 
   if (!dollarRial || !gold18Rial) {
     console.error('Missing core prices (dollar/gold); not updating');
@@ -207,7 +238,9 @@ async function main() {
     'تتر — تیجیو': tetherRial ? tetherRial / 10 : null,         // toman
     'تتر — آبان تتر': abantetherMid,                               // mid of AbanTether buy/sell
     'طلای ۱۸ عیار': gold18Rial ? gold18Rial / 10 : null,        // toman/gram
-    'طلای ۱۸ عیار — آلان‌چند': alanGold18 ? alanGold18 / 10 : null,   // toman/gram
+    'طلای ۱۸ عیار — آلان‌چند': alanGold18,                            // toman/gram (already toman)
+    'دلار — الان‌چند': alanUsd,                                    // toman (sale)
+    'تتر — الان‌چند': alanTether,                                  // toman
     'سکه تمام بهار': coinBaharRial ? coinBaharRial / 10 : null,  // toman
     'سکه امامی': coinEmamiRial ? coinEmamiRial / 10 : null,      // toman
     'مس — تیجیو': lme,                                            // USD/ton
