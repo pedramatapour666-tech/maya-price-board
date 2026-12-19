@@ -521,8 +521,7 @@
         const lx = X(HOURS.length - 1) + 6;
         const ly = Y(last);
         g += `<circle cx="${lx - 4}" cy="${ly.toFixed(1)}" r="3" fill="#fff" stroke="${s.color}" stroke-width="2"/>`;
-        g += `<text x="${lx + 2}" y="${(ly + 3).toFixed(1)}" font-size="8.5" fill="${s.color}" font-weight="700">${fa(s.it.n.split(' — ')[0])}</text>`;
-      }
+              }
     });
 
     svg.innerHTML = g;
