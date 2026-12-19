@@ -8,8 +8,8 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const TR = '۰۱۲۳۴۵۶۷۸۹';
 const PM = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
-// Items with a live source that should fall back to the last value if the fetch fails
-const LIVE_FALLBACK = new Set(['تتر — آبان تتر']);
+// No item currently needs stale-value fallback
+const LIVE_FALLBACK = new Set();
 
 // Canonical display order and source labels
 const ORDER = [
