@@ -623,10 +623,10 @@
               document.getElementById('hodate').textContent = d + ' — ساعت ' + fa(last) + ':۰۰';
               document.getElementById('rdate').textContent = d;
               document.getElementById('lastHour').textContent = fa(last);
-              buildChart('h1');
-                                          renderSeg('h1');
-                            renderBars('h1');
-                          }
+              buildChart(currentMode);
+                                          renderSeg(currentMode);
+                                          renderBars(currentMode);
+                                        }
 
             applyDay(startDay);
             daySelect.addEventListener('change', () => {
