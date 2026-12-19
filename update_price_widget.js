@@ -322,7 +322,25 @@ async function main() {
 
   // Load existing data
   const data = loadData();
-  // Copper: TGJU per-ton (purchase reference) + hourly COMEX (global market)
+    // Every history day shows the full 16-asset list; missing data stays empty ("—")
+    const currentItems = data.items || [];
+    Object.keys(data.history || {}).forEach(k => {
+      const day = data.history[k];
+      if (!day || !Array.isArray(day.items)) return;
+      const n = (day.hours || []).length;
+      const have = new Set(day.items.map(it => it.n));
+      currentItems.forEach(it => {
+        if (have.has(it.n)) return;
+        day.items.push({
+          n: it.n, u: it.u, icon: it.icon, dec: it.dec,
+          p: new Array(n).fill(null),
+          ch: { h1: null, h3: null, h24: null },
+          h24base: null,
+          src: it.src || ''
+        });
+      });
+    });
+    // Copper: TGJU per-ton (purchase reference) + hourly COMEX (global market)
     const CU_TJ = 'مس — تیجیو (USD/تن)';
     const CU_GLOBAL_OLD = 'مس — ساعتی (USD/تن)';
     const CU_GLOBAL = 'مس — جهانی (USD/تن)';
