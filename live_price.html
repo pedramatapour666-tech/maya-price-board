@@ -233,6 +233,8 @@
   .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:10.5px;color:var(--muted);padding:6px 0 4px}
   .legend span{display:inline-flex;align-items:center;gap:5px}
   .legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .rules{margin:6px 2px 4px;padding-left:16px;font-size:11px;line-height:1.75;color:var(--muted)}
+  details.rcard > summary{cursor:pointer;font-weight:700}
 
   .brow{
     display:grid;
@@ -345,7 +347,22 @@
               <div id="bars"></div>
             </div>
 
-      <div class="note" style="margin:0 4px 4px">
+                  <details class="rcard" id="rulesBox">
+                    <summary>قواعد و سیاست‌های اپ</summary>
+                    <ul class="rules">
+                      <li>۱۶ ASSET با ترتیب ثابت؛ هر ردیف برچسب منبع/نوع خود را دارد.</li>
+                      <li>مس: تیجیو به دلار/تن + COMEX ساعتی؛ ردیف کیلوگرم وجود ندارد.</li>
+                      <li>تاریخچه ۷ روز؛ هر تاریخ ۱۶ ردیف؛ داده نبود = «—».</li>
+                      <li>۱ ساعت = نسبت به یک ساعت قبل؛ ۲۴ ساعت = نسبت به همان ساعت دیروز.</li>
+                      <li>تعویض تاریخ، حالت ۱/۲۴ را حفظ میکند.</li>
+                      <li>نمودار ایندکس: ۴ ASSET، رنگ‌های سبز/زرد/فیروزه‌ای/قرمز، بدون نام انتهای خط.</li>
+                      <li>بخش تغییرات: همه ۱۶ ردیف، هم‌تو با حالت ۱/۲۴.</li>
+                      <li>قیمت خرید = قیمت فروش تأمین‌کننده؛ عدد ساخته/حدس زده‌شده مجاز نیست.</li>
+                      <li>اجرا هر ساعت در :۰۰ تهران (:۳۰ UTC)؛ اجرای دیر همچنان همان ساعت را ثبت میکند.</li>
+                    </ul>
+                  </details>
+
+                  <div class="note" style="margin:0 4px 4px">
         داده‌ها از لاگ ساعت‌به‌ساعت گرفته شده است. نقاط «—» یعنی آن ساعت منبع داده نداشت.
       </div>
     </div>
