@@ -27,8 +27,8 @@ const ORDER = [
   'نیم سکه — الان‌چند',
   'ربع سکه — تیجیو',
   'ربع سکه — الان‌چند',
-  'مس — تیجیو',
-  'مس — هر کیلوگرم'
+  'مس — تیجیو (USD/تن)',
+    'مس — جهانی (USD/تن)'
 ];
 const SRC = {
   'دلار — تیجیو': 'تیجیو · معامله آخر',
@@ -45,8 +45,8 @@ const SRC = {
   'نیم سکه — الان‌چند': 'الان‌چند · قیمت فروش',
   'ربع سکه — تیجیو': 'تیجیو · معامله آخر',
   'ربع سکه — الان‌چند': 'الان‌چند · قیمت فروش',
-  'مس — تیجیو': 'تیجیو · مس لندن (LME)',
-  'مس — هر کیلوگرم': 'محاسبه (LME × دلار)'
+  'مس — تیجیو (USD/تن)': 'تیجیو · مس لندن (LME)',
+    'مس — جهانی (USD/تن)': 'COMEX HG (فوچرز، ساعتی)'
 };
 
 function get(url, timeout = 15000) {
@@ -253,9 +253,23 @@ async function main() {
 
   const errs = [];
 
+  async function getCopperHourlyUsdPerTon() {
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/HG=F?interval=1h&range=5d&includePrePost=false';
+    const j = JSON.parse(await get(url));
+    const r = j.chart && j.chart.result && j.chart.result[0];
+    if (!r) throw new Error('yahoo no result');
+    const q = r.indicators && r.indicators.quote && r.indicators.quote[0];
+    const closes = (q && q.close) || [];
+    for (let i = (r.timestamp || []).length - 1; i >= 0; i--) {
+      const v = closes[i];
+      if (v !== null && v !== undefined && isFinite(v)) return v * 2204.62262; // USD/lb -> USD/metric ton
+    }
+    throw new Error('yahoo no close');
+  }
+
   // Fetch live values
   let dollarRial = null, gold18Rial = null, tetherRial = null;
-  let coinBaharRial = null, coinEmamiRial = null, lme = null;
+  let coinBaharRial = null, coinEmamiRial = null, lme = null, tjCopper = null;
   let alanGold18 = null, alanUsd = null, alanTether = null, alanCoins = null;
   let nimRial = null, robRial = null;
 
@@ -264,7 +278,12 @@ async function main() {
   try { tetherRial = await getTetherRiyal(); } catch (e) { errs.push('tether'); }
   try { coinBaharRial = await fetchCol('sekeb', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('bahar'); }
   try { coinEmamiRial = await fetchCol('sekee', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('emami'); }
-  try { lme = await fetchCol('basemetal-london-copper', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('copper'); }
+  try { tjCopper = await fetchCol('basemetal-london-copper', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('copper-tj'); }
+    try { lme = await getCopperHourlyUsdPerTon(); }
+    catch (e) {
+      lme = tjCopper;
+      if (!lme) errs.push('copper');
+    }
   try { alanGold18 = await getAlanGold(); } catch (e) { errs.push('alangold'); }
   try { alanUsd = await getAlanUsd(); } catch (e) { errs.push('alanusd'); }
   try { alanTether = await getAlanTether(); } catch (e) { errs.push('alantether'); }
@@ -297,12 +316,41 @@ async function main() {
     'ربع سکه — الان‌چند': alanCoins ? alanCoins.rob : null,       // toman
     'سکه تمام بهار': coinBaharRial ? coinBaharRial / 10 : null,  // toman
     'سکه امامی': coinEmamiRial ? coinEmamiRial / 10 : null,      // toman
-    'مس — تیجیو': lme,                                            // USD/ton
-    'مس — هر کیلوگرم': copperTomanPerKg,                          // toman/kg
+    'مس — تیجیو (USD/تن)': tjCopper,                                      // USD/ton
+        'مس — جهانی (USD/تن)': lme,                                           // USD/ton
   };
 
   // Load existing data
   const data = loadData();
+  // Copper: TGJU per-ton (purchase reference) + hourly COMEX (global market)
+    const CU_TJ = 'مس — تیجیو (USD/تن)';
+    const CU_GLOBAL_OLD = 'مس — ساعتی (USD/تن)';
+    const CU_GLOBAL = 'مس — جهانی (USD/تن)';
+    const CU_PERKG = 'مس — هر کیلوگرم';
+
+    if (!data.items.some(it => it.n === CU_GLOBAL)) {
+      data.items.forEach(it => { if (it.n === CU_GLOBAL_OLD) it.n = CU_GLOBAL; });
+    }
+    Object.keys(data.history || {}).forEach(k => {
+      const d = data.history[k];
+      if (!d || !Array.isArray(d.items)) return;
+      if (d.items.some(it => it.n === CU_GLOBAL)) return;
+      d.items.forEach(it => { if (it.n === CU_GLOBAL_OLD) it.n = CU_GLOBAL; });
+    });
+
+    data.items = data.items.filter(it => it.n !== CU_PERKG);
+    Object.keys(data.history || {}).forEach(k => {
+      const d = data.history[k];
+      if (!d || !Array.isArray(d.items)) return;
+      d.items = d.items.filter(it => it.n !== CU_PERKG);
+    });
+
+    if (!data.items.some(it => it.n === CU_TJ)) {
+      data.items.push({ n: CU_TJ, u: 'دلار/تن', icon: '⚒', dec: 1, p: [], ch: { h1: null, h3: null, h24: null } });
+    }
+
+    data.items.forEach(it => { it.src = SRC[it.n] || ''; });
+    Object.keys(data.history || {}).forEach(k => (data.history[k].items || []).forEach(it => { it.src = SRC[it.n] || ''; }));
     // Ensure the new AlanGold item exists in data.items
     if (!data.items.some(it => it.n === 'طلای ۱۸ عیار — آلان‌چند')) {
       data.items.push({
@@ -430,6 +478,10 @@ async function main() {
 
   data.date = todayStr;
   data.hours = hours;
+  items.sort((a, b) => {
+    const ia = ORDER.indexOf(a.n), ib = ORDER.indexOf(b.n);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
   data.items = items;
 
   saveData(data);
