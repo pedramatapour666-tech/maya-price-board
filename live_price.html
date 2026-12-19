@@ -333,9 +333,10 @@
     <div class="rwrap">
       <div class="rcard">
         <h3>مسیر همه کالاها</h3>
-        <p class="sub">نمودار ایندکس — ساعت ۹ برابر ۱۰۰ (مقیاس هر کالا خودش)</p>
-        <svg class="chart" id="lineChart" viewBox="0 0 340 210" preserveAspectRatio="none" aria-label="نمودار ایندکس همه کالاها"></svg>
-        <div class="legend" id="legend"></div>
+        <p class="sub" id="chartSub">نمودار ایندکس — ساعت ۹ برابر ۱۰۰ (مقیاس هر کالا خودش)</p>
+                <svg class="chart" id="lineChart" viewBox="0 0 340 210" preserveAspectRatio="none" aria-label="نمودار ایندکس ۴ کالا"></svg>
+                <div class="legend" id="legend"></div>
+                <div id="indexMeta" class="legend"></div>
       </div>
 
       <div class="rcard">
@@ -387,6 +388,10 @@
     ];
 
   const COLORS = ['#0d9488','#2563eb','#d97706','#b4232b','#7c3aed','#0f7a6c','#0891b2','#be185d'];
+
+  // Only these four assets in the index chart/legend of this section
+  const INDEX_ITEMS = ['تتر — الان‌چند', 'طلای ۱۸ عیار — تیجیو', 'سکه امامی', 'مس — جهانی (USD/تن)'];
+  const INDEX_COLORS = ['#2563eb', '#0d9488', '#d97706', '#7c3aed'];
 
   const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
@@ -440,18 +445,20 @@
     renderList(m);
   }
 
-  function buildChart(){
-    const svg = document.getElementById('lineChart');
+  function buildChart(m){
+      m = m || 'h1';
+      const svg = document.getElementById('lineChart');
     const W = 340, H = 210, L = 40, R = 96, T = 16, B = 26;
 
-    const series = ITEMS
-          .map((it, i) => ({it, color: COLORS[i % COLORS.length]}))
+    const chartItems = ITEMS.filter(it => INDEX_ITEMS.includes(it.n));
+        const series = chartItems
+              .map((it, i) => ({it, color: INDEX_COLORS[i % INDEX_COLORS.length]}))
           .map(s => {
-            const first = s.it.p.findIndex(v => v !== null && v !== undefined);
-            if (first < 0) return null;
-            const base = s.it.p[first];
-            return {it: s.it, color: s.color, pts: s.it.p.map(v => v === null ? null : v / base * 100)};
-          })
+                      const first = s.it.p.findIndex(v => v !== null && v !== undefined);
+                      if (first < 0) return null;
+                      const base = (m === 'h24' && s.it.h24base !== null && s.it.h24base !== undefined) ? s.it.h24base : s.it.p[first];
+                      return {it: s.it, color: s.color, pts: s.it.p.map(v => v === null ? null : v / base * 100)};
+                    })
           .filter(Boolean);
 
     let min = Infinity, max = -Infinity;
@@ -500,9 +507,16 @@
 
     svg.innerHTML = g;
 
-    document.getElementById('legend').innerHTML = ITEMS.map((it, i) =>
-      `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${it.n}</span>`
-    ).join('');
+        document.getElementById('chartSub').textContent = m === 'h24'
+          ? 'نمودار ایندکس — دیروز همان ساعت برابر ۱۰۰'
+          : 'نمودار ایندکس — ساعت ۹ برابر ۱۰۰ (مقیاس هر کالا خودش)';
+        document.getElementById('indexMeta').innerHTML = m === 'h24'
+          ? chartItems.map(it => `<span>${it.n}: دیروز ${num(it.h24base, it.dec)} · امروز ${num(it.p[it.p.length - 1], it.dec)}</span>`).join('')
+          : '';
+
+        document.getElementById('legend').innerHTML = chartItems.map((it, i) =>
+          `<span><i style="background:${INDEX_COLORS[i % INDEX_COLORS.length]}"></i>${it.n}</span>`
+        ).join('');
   }
 
   function renderBars(){
@@ -530,7 +544,7 @@
   }
 
   document.querySelectorAll('#seg button').forEach(b => {
-    b.addEventListener('click', () => renderSeg(b.dataset.m));
+    b.addEventListener('click', () => { renderSeg(b.dataset.m); buildChart(b.dataset.m); });
   });
 
   document.querySelectorAll('.tab').forEach(t => {
@@ -582,8 +596,8 @@
               document.getElementById('hodate').textContent = d + ' — ساعت ' + fa(last) + ':۰۰';
               document.getElementById('rdate').textContent = d;
               document.getElementById('lastHour').textContent = fa(last);
-              buildChart();
-              renderSeg('h1');
+              buildChart('h1');
+                            renderSeg('h1');
               renderBars();
             }
 
