@@ -395,18 +395,20 @@
 
   // Use the live data as soon as it is ready, even if the day-selector block above errors
   window.addEventListener('load', () => {
-    if (!window.LIVE_DATA) return;
-    const saved = localStorage.getItem('maya_day');
-    const today = window.LIVE_DATA.date;
-    const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
-    const entry = d === today ? null : window.LIVE_DATA.history[d];
-    ITEMS = entry ? entry.items : window.LIVE_DATA.items;
-    HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
-    buildChart('h1');
-    renderSeg('h1');
-    renderBars();
-    renderList('h1');
-  });
+      document.body.dataset.boot = window.LIVE_DATA ? 'data' : 'no-data';
+      document.title = 'BOOT:' + (window.LIVE_DATA ? 'data' : 'none');
+      if (!window.LIVE_DATA) return;
+      const saved = localStorage.getItem('maya_day');
+      const today = window.LIVE_DATA.date;
+      const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
+      const entry = d === today ? null : window.LIVE_DATA.history[d];
+      ITEMS = entry ? entry.items : window.LIVE_DATA.items;
+      HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
+      buildChart('h1');
+      renderSeg('h1');
+      renderBars();
+      setTimeout(() => renderList('h1'), 0);
+    });
 
   const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
