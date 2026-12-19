@@ -102,13 +102,21 @@ async function getAlanUsd() {
   return null;
 }
 
-async function getAlanTether() {
+async function getAlanCoins() {
   try {
-    const b = await get('https://alanchand.com/crypto-price/usdt', 15000);
-    const m = b.match(/data-live="x\.usdt"[^>]*>\s*([۰-۹۰-۹.,]+)/);
-    if (m) return parseNum(m[1]);
-  } catch (e) { console.error('AlanTether error', e); }
-  return null;
+    const b = await get('https://alanchand.com/gold-price', 15000);
+    const em = b.match(/data-live="g\.sekkeh"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+        const bh = b.match(/data-live="g\.bahar"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+        const nm = b.match(/data-live="g\.nim"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+        const rb = b.match(/data-live="g\.rob"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+        return {
+          emami: em ? parseNum(em[1]) : null,
+          bahar: bh ? parseNum(bh[1]) : null,
+          nim: nm ? parseNum(nm[1]) : null,
+          rob: rb ? parseNum(rb[1]) : null
+        };
+  } catch (e) { console.error('AlanCoins error', e); }
+    return { emami: null, bahar: null, nim: null, rob: null };
 }
 
 function nowTehranParts() {
@@ -166,13 +174,19 @@ function loadData() {
       });
     }
     for (const it of [
-      { n: 'دلار — الان‌چند', u: 'تومان', dec: 0 },
-      { n: 'تتر — الان‌چند', u: 'تومان', dec: 0 }
-    ]) {
-      if (!data.items.some(x => x.n === it.n)) {
-        data.items.push({ n: it.n, u: it.u, icon: '💵', dec: it.dec, p: [], ch: { h1: null, h3: null, h24: null } });
+        { n: 'دلار — الان‌چند', u: 'تومان', dec: 0, icon: '💵' },
+        { n: 'تتر — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
+        { n: 'سکه امامی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
+        { n: 'سکه بهار آزادی — الان‌چند', u: 'تومان', dec: 0, icon: '🏅' },
+        { n: 'نیم سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
+        { n: 'ربع سکه — تیجیو', u: 'تومان', dec: 0, icon: '🪙' },
+        { n: 'نیم سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' },
+        { n: 'ربع سکه — الان‌چند', u: 'تومان', dec: 0, icon: '🪙' }
+      ]) {
+        if (!data.items.some(x => x.n === it.n)) {
+          data.items.push({ n: it.n, u: it.u, icon: it.icon || '💵', dec: it.dec, p: [], ch: { h1: null, h3: null, h24: null } });
+        }
       }
-    }
 
     return data;
   }
@@ -210,7 +224,8 @@ async function main() {
   // Fetch live values
   let dollarRial = null, gold18Rial = null, tetherRial = null;
   let coinBaharRial = null, coinEmamiRial = null, lme = null;
-  let abantetherMid = null, alanGold18 = null, alanUsd = null, alanTether = null;
+  let abantetherMid = null, alanGold18 = null, alanUsd = null, alanTether = null, alanCoins = null;
+  let nimRial = null, robRial = null;
 
   try { dollarRial = await fetchCol('price_dollar_rl', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('dollar'); }
   try { gold18Rial = await fetchCol('geram18', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('gold'); }
@@ -222,6 +237,9 @@ async function main() {
   try { alanGold18 = await getAlanGold(); } catch (e) { errs.push('alangold'); }
   try { alanUsd = await getAlanUsd(); } catch (e) { errs.push('alanusd'); }
   try { alanTether = await getAlanTether(); } catch (e) { errs.push('alantether'); }
+  try { alanCoins = await getAlanCoins(); } catch (e) { errs.push('alancoins'); }
+  try { nimRial = await fetchCol('nim', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('nim'); }
+  try { robRial = await fetchCol('rob', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('rob'); }
 
   if (!dollarRial || !gold18Rial) {
     console.error('Missing core prices (dollar/gold); not updating');
@@ -241,6 +259,12 @@ async function main() {
     'طلای ۱۸ عیار — آلان‌چند': alanGold18,                            // toman/gram (already toman)
     'دلار — الان‌چند': alanUsd,                                    // toman (sale)
     'تتر — الان‌چند': alanTether,                                  // toman
+    'سکه امامی — الان‌چند': alanCoins ? alanCoins.emami : null,   // toman
+    'سکه بهار آزادی — الان‌چند': alanCoins ? alanCoins.bahar : null, // toman
+    'نیم سکه — تیجیو': nimRial ? nimRial / 10 : null,             // toman
+    'ربع سکه — تیجیو': robRial ? robRial / 10 : null,             // toman
+    'نیم سکه — الان‌چند': alanCoins ? alanCoins.nim : null,       // toman
+    'ربع سکه — الان‌چند': alanCoins ? alanCoins.rob : null,       // toman
     'سکه تمام بهار': coinBaharRial ? coinBaharRial / 10 : null,  // toman
     'سکه امامی': coinEmamiRial ? coinEmamiRial / 10 : null,      // toman
     'مس — تیجیو': lme,                                            // USD/ton
