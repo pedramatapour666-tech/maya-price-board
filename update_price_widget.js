@@ -399,21 +399,34 @@ async function main() {
     }
   }
 
-  // Recompute ch for each item; fallback items keep no change
-  items.forEach((it) => {
-    if (fallback.has(it.n)) {
-      it.ch = { h1: null, h3: null, h24: null };
-      return;
-    }
-    const p = it.p;
-    const len = p.length;
-    const last = p[len - 1];
-    let h1 = null, h3 = null, h24 = null;
-    if (len >= 2) h1 = pctChange(last, p[len - 2]);
-    if (len >= 4) h3 = pctChange(last, p[len - 4]);
-    if (len >= 25) h24 = pctChange(last, p[len - 25]);
-    it.ch = { h1, h3, h24 };
-  });
+  // Yesterday's date (for the 24h comparison)
+    const y = new Date(Date.UTC(now.year, now.month - 1, now.day - 1));
+    const yStr = persianDate(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate());
+    const yDay = data.history[yStr];
+
+    // Recompute ch for each item; fallback items keep no change
+    items.forEach((it) => {
+      it.h24base = null;
+      if (fallback.has(it.n)) {
+        it.ch = { h1: null, h3: null, h24: null };
+        return;
+      }
+      const p = it.p;
+      const len = p.length;
+      const last = p[len - 1];
+      let h1 = null, h3 = null, h24 = null;
+      if (len >= 2) h1 = pctChange(last, p[len - 2]);
+      if (len >= 4) h3 = pctChange(last, p[len - 4]);
+      if (yDay) {
+        const yIt = yDay.items.find(x => x.n === it.n);
+        const v = yIt ? yIt.p[hour] : null;
+        if (v !== null && v !== undefined) {
+          it.h24base = v;
+          h24 = pctChange(last, v);
+        }
+      }
+      it.ch = { h1, h3, h24 };
+    });
 
   data.date = todayStr;
   data.hours = hours;

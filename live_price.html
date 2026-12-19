@@ -426,7 +426,8 @@
         </div>
         <div class="right">
           <div class="price">${num(it.p[it.p.length - 1], it.dec)}</div>
-          <div class="chg ${c.cls}" data-i="${i}">${c.html}</div>
+                    ${m === 'h24' && it.h24base !== null && it.h24base !== undefined ? `<div class="u" style="font-size:11px;color:#6b7678">۲۴ ساعت قبل: ${num(it.h24base, it.dec)}</div>` : ''}
+                    <div class="chg ${c.cls}" data-i="${i}">${c.html}</div>
         </div>
       </div>`;
     }).join('');
