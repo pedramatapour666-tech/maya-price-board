@@ -340,10 +340,10 @@
       </div>
 
       <div class="rcard">
-        <h3>تغییر ۲۴ ساعته</h3>
-        <p class="sub">میزان تغییر نسبت به ساعت ۱۳ دیروز</p>
-        <div id="bars"></div>
-      </div>
+              <h3 id="barsTitle">تغییر ۱ ساعته</h3>
+              <p class="sub" id="barsSub">میزان تغییر نسبت به یک ساعت قبل</p>
+              <div id="bars"></div>
+            </div>
 
       <div class="note" style="margin:0 4px 4px">
         داده‌ها از لاگ ساعت‌به‌ساعت گرفته شده است. نقاط «—» یعنی آن ساعت منبع داده نداشت.
@@ -376,6 +376,7 @@
 </script>
 <script>
   let HOURS = [9, 10, 11, 12, 13];
+  let currentMode = 'h1';
 
   let ITEMS = [
       {n:'دلار — تیجیو', u:'تومان', icon:'💵', dec:0, p:[291100,291100,291100,null,291000], ch:{h1:null,h3:-0.03,h24:0.18}, src:'تیجیو · معامله آخر'},
@@ -458,7 +459,8 @@
   }
 
   function renderSeg(m){
-    document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      currentMode = m;
+      document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     document.getElementById('stamp').textContent =
           ({h1:'تغییر ۱ ساعت قبل', h24:'تغییر ۲۴ ساعت قبل'})[m];
     renderList(m);
@@ -538,13 +540,19 @@
         ).join('');
   }
 
-  function renderBars(){
-    const wrap = document.getElementById('bars');
-    const vals = ITEMS.map(it => it.ch.h24).filter(v => typeof v === 'number');
-    const max = Math.max(1, ...vals.map(v => Math.abs(v)));
+  function renderBars(m){
+      m = m || currentMode;
+      const key = m === 'h24' ? 'h24' : 'h1';
+      const wrap = document.getElementById('bars');
+      document.getElementById('barsTitle').textContent = m === 'h24' ? 'تغییر ۲۴ ساعته' : 'تغییر ۱ ساعته';
+      document.getElementById('barsSub').textContent = m === 'h24'
+        ? 'میزان تغییر نسبت به همان ساعت دیروز'
+        : 'میزان تغییر نسبت به یک ساعت قبل';
+      const vals = ITEMS.map(it => it.ch[key]).filter(v => typeof v === 'number');
+      const max = Math.max(1, ...vals.map(v => Math.abs(v)));
 
-    wrap.innerHTML = ITEMS.map(it => {
-      const v = it.ch.h24;
+      wrap.innerHTML = ITEMS.map(it => {
+        const v = it.ch[key];
       if (v === null || v === undefined) {
         return `<div class="brow">
           <div class="bn">${it.n}</div>
@@ -563,7 +571,7 @@
   }
 
   document.querySelectorAll('#seg button').forEach(b => {
-    b.addEventListener('click', () => { renderSeg(b.dataset.m); buildChart(b.dataset.m); });
+    b.addEventListener('click', () => { renderSeg(b.dataset.m); buildChart(b.dataset.m); renderBars(b.dataset.m); });
   });
 
   document.querySelectorAll('.tab').forEach(t => {
@@ -616,9 +624,9 @@
               document.getElementById('rdate').textContent = d;
               document.getElementById('lastHour').textContent = fa(last);
               buildChart('h1');
-                            renderSeg('h1');
-              renderBars();
-            }
+                                          renderSeg('h1');
+                            renderBars('h1');
+                          }
 
             applyDay(startDay);
             daySelect.addEventListener('change', () => {
