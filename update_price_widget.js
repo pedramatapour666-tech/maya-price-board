@@ -60,27 +60,6 @@ function parseNum(s) {
   return isFinite(v) ? v : null;
 }
 
-const ABANTETHER_API = 'https://alanchand.com/crypto-live?v=ex%3Aabantether';
-
-async function getAbanTether() {
-  const b = await get(ABANTETHER_API, 15000);
-  const j = JSON.parse(b);
-  const html = j && j.parts && j.parts.ex;
-  if (!html) return null;
-
-  // Find the USDT row header, then the buy/sell cells inside that row.
-  const mark = html.indexOf('>تتر<');
-  if (mark < 0) return null;
-  const rowEnd = html.indexOf('</tr>', mark);
-  if (rowEnd < 0) return null;
-  const row = html.slice(mark, rowEnd);
-
-  const buy = parseNum((row.match(/data-l=\"قیمت خرید\">([^<]*)/) || [])[1]);
-  const sell = parseNum((row.match(/data-l=\"قیمت فروش\">([^<]*)/) || [])[1]);
-  if (buy === null && sell === null) return null;
-  if (buy !== null && sell !== null) return (buy + sell) / 2;
-  return buy !== null ? buy : sell;
-}
 
 async function getAlanGold() {
   try {
@@ -99,6 +78,15 @@ async function getAlanUsd() {
     const m = b.match(/data-live="c\.usd" data-f="s"[^>]*>\s*([۰-۹۰-۹.,]+)/);
     if (m) return parseNum(m[1]);
   } catch (e) { console.error('AlanUsd error', e); }
+  return null;
+}
+
+async function getAlanTether() {
+  try {
+    const b = await get('https://alanchand.com/crypto-price/usdt', 15000);
+    const m = b.match(/data-live="x\.usdt"[^>]*>\s*([۰-۹۰-۹.,]+)/);
+    if (m) return parseNum(m[1]);
+  } catch (e) { console.error('AlanTether error', e); }
   return null;
 }
 
@@ -224,7 +212,7 @@ async function main() {
   // Fetch live values
   let dollarRial = null, gold18Rial = null, tetherRial = null;
   let coinBaharRial = null, coinEmamiRial = null, lme = null;
-  let abantetherMid = null, alanGold18 = null, alanUsd = null, alanTether = null, alanCoins = null;
+  let alanGold18 = null, alanUsd = null, alanTether = null, alanCoins = null;
   let nimRial = null, robRial = null;
 
   try { dollarRial = await fetchCol('price_dollar_rl', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('dollar'); }
@@ -233,7 +221,6 @@ async function main() {
   try { coinBaharRial = await fetchCol('sekeb', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('bahar'); }
   try { coinEmamiRial = await fetchCol('sekee', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('emami'); }
   try { lme = await fetchCol('basemetal-london-copper', 'info.last_trade.PDrCotVal'); } catch (e) { errs.push('copper'); }
-  try { abantetherMid = await getAbanTether(); } catch (e) { errs.push('abantether'); }
   try { alanGold18 = await getAlanGold(); } catch (e) { errs.push('alangold'); }
   try { alanUsd = await getAlanUsd(); } catch (e) { errs.push('alanusd'); }
   try { alanTether = await getAlanTether(); } catch (e) { errs.push('alantether'); }
@@ -254,8 +241,7 @@ async function main() {
   const itemsValues = {
     'دلار — تیجیو': dollarRial ? dollarRial / 10 : null,         // toman
     'تتر — تیجیو': tetherRial ? tetherRial / 10 : null,         // toman
-    'تتر — آبان تتر': abantetherMid,                               // mid of AbanTether buy/sell
-    'طلای ۱۸ عیار': gold18Rial ? gold18Rial / 10 : null,        // toman/gram
+        'طلای ۱۸ عیار': gold18Rial ? gold18Rial / 10 : null,        // toman/gram
     'طلای ۱۸ عیار — آلان‌چند': alanGold18,                            // toman/gram (already toman)
     'دلار — الان‌چند': alanUsd,                                    // toman (sale)
     'تتر — الان‌چند': alanTether,                                  // toman
