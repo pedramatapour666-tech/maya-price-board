@@ -296,9 +296,8 @@
       </div>
 
       <div class="live"><i></i>همین لحظه به‌روز</div>
-      <div class="date" id="hodate">۱۹ آذر ۱۴۰۵ — ساعت ۱۳:۰۰</div>
-      <select id="daySelect" aria-label="انتخاب تاریخ"></select>
-    </div>
+      <div class="date" id="hodate">ساعت ۱۳:۰۰</div>
+          </div>
   </div>
 
   <div class="search">
@@ -308,8 +307,7 @@
 
   <div class="seg" id="seg">
     <button class="on" data-m="h1">۱ ساعت</button>
-    <button data-m="h24">۲۴ ساعت</button>
-  </div>
+      </div>
 
   <!-- قیمت -->
   <div id="panel-price" class="panel">
@@ -353,10 +351,10 @@
                       <li>۱۶ ASSET با ترتیب ثابت؛ هر ردیف برچسب منبع/نوع خود را دارد.</li>
                       <li>مس: تیجیو به دلار/تن + COMEX ساعتی؛ ردیف کیلوگرم وجود ندارد.</li>
                       <li>تاریخچه ۷ روز؛ هر تاریخ ۱۶ ردیف؛ داده نبود = «—».</li>
-                      <li>۱ ساعت = نسبت به یک ساعت قبل؛ ۲۴ ساعت = نسبت به همان ساعت دیروز.</li>
-                      <li>تعویض تاریخ، حالت ۱/۲۴ را حفظ میکند.</li>
-                      <li>نمودار ایندکس: ۴ ASSET، رنگ‌های سبز/زرد/فیروزه‌ای/قرمز، بدون نام انتهای خط.</li>
-                      <li>بخش تغییرات: همه ۱۶ ردیف، هم‌تو با حالت ۱/۲۴.</li>
+                      <li>۱ ساعت = نسبت به یک ساعت قبل.</li>
+                                <li>تعویض تاریخ، حالت ۱ ساعته را حفظ میکند.</li>
+                                <li>نمودار ایندکس: ۴ ASSET، رنگ‌های سبز/زرد/فیروزه‌ای/قرمز، بدون نام انتهای خط.</li>
+                                <li>بخش تغییرات: همه ۱۶ ردیف با حالت ۱ ساعته.</li>
                       <li>قیمت خرید = قیمت فروش تأمین‌کننده؛ عدد ساخته/حدس زده‌شده مجاز نیست.</li>
                       <li>اجرا هر ساعت در :۰۰ تهران (:۳۰ UTC)؛ اجرای دیر همچنان همان ساعت را ثبت میکند.</li>
                     </ul>
@@ -609,48 +607,16 @@
         }
 
         if (window.LIVE_DATA) {
-            const daySelect = document.getElementById('daySelect');
-            const history = window.LIVE_DATA.history || {};
-            const currentDate = window.LIVE_DATA.date;
-            const dates = [currentDate];
-            Object.keys(history).forEach(d => {
-              if (d !== currentDate && !dates.includes(d)) dates.push(d);
-            });
-            daySelect.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
-            const saved = localStorage.getItem('maya_day');
-            const startDay = dates.includes(saved) ? saved : currentDate;
-            daySelect.value = startDay;
-
-            function applyDay(dateStr) {
-              let h, it, d;
-              if (dateStr === currentDate) {
-                h = window.LIVE_DATA.hours;
-                it = window.LIVE_DATA.items;
-                d = currentDate;
-              } else {
-                const entry = history[dateStr];
-                if (!entry) return;
-                h = entry.hours;
-                it = entry.items;
-                d = entry.date || dateStr;
-              }
-              HOURS = h;
-              ITEMS = it;
-              const last = HOURS[HOURS.length - 1];
-              document.getElementById('hodate').textContent = d + ' — ساعت ' + fa(last) + ':۰۰';
-              document.getElementById('rdate').textContent = d;
-              document.getElementById('lastHour').textContent = fa(last);
-              buildChart(currentMode);
-                                          renderSeg(currentMode);
-                                          renderBars(currentMode);
-                                        }
-
-            applyDay(startDay);
-            daySelect.addEventListener('change', () => {
-              localStorage.setItem('maya_day', daySelect.value);
-              applyDay(daySelect.value);
-            });
-          }
+                    HOURS = window.LIVE_DATA.hours;
+                    ITEMS = window.LIVE_DATA.items;
+                    const last = HOURS[HOURS.length - 1];
+                    document.getElementById('hodate').textContent = 'ساعت ' + fa(last) + ':۰۰';
+                    document.getElementById('rdate').textContent = window.LIVE_DATA.date;
+                    document.getElementById('lastHour').textContent = fa(last);
+                    buildChart(currentMode);
+                    renderSeg(currentMode);
+                    renderBars(currentMode);
+                  }
 
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
                     setInterval(() => location.reload(), 600000);
