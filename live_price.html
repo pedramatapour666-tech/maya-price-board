@@ -296,7 +296,7 @@
       </div>
 
       <div class="live"><i></i>همین لحظه به‌روز</div>
-      <div class="date" id="hodate">ساعت ۱۳:۰۰</div>
+      <div class="date" id="hodate">ساعت ۱۳:۰۰ — ۱۹ آذر ۱۴۰۵</div>
           </div>
   </div>
 
@@ -610,7 +610,7 @@
                     HOURS = window.LIVE_DATA.hours;
                     ITEMS = window.LIVE_DATA.items;
                     const last = HOURS[HOURS.length - 1];
-                    document.getElementById('hodate').textContent = 'ساعت ' + fa(last) + ':۰۰';
+                    document.getElementById('hodate').textContent = 'ساعت ' + fa(last) + ':۰۰ — ' + window.LIVE_DATA.date;
                     document.getElementById('rdate').textContent = window.LIVE_DATA.date;
                     document.getElementById('lastHour').textContent = fa(last);
                     buildChart(currentMode);
