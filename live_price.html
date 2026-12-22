@@ -415,11 +415,13 @@
       document.title = 'BOOT:' + (window.LIVE_DATA ? 'data' : 'none');
       if (!window.LIVE_DATA) return;
       const saved = localStorage.getItem('maya_day');
-      const today = window.LIVE_DATA.date;
-      const d = (saved && window.LIVE_DATA.history[saved]) ? saved : today;
-      const entry = d === today ? null : window.LIVE_DATA.history[d];
-      ITEMS = entry ? entry.items : window.LIVE_DATA.items;
-          HOURS = entry ? entry.hours : window.LIVE_DATA.hours;
+            const today = window.LIVE_DATA.date;
+            // No day picker in the UI anymore. A leftover saved day (from an older
+            // version) used to load a past day's prices while the header showed today,
+            // which looked like "the prices didn't update". Always show today.
+            if (saved && saved !== today) localStorage.removeItem('maya_day');
+            ITEMS = window.LIVE_DATA.items;
+            HOURS = window.LIVE_DATA.hours;
           document.body.dataset.items = String(ITEMS.length);
           buildChart('h1');
           renderSeg('h1');
