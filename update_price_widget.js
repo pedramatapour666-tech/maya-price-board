@@ -508,8 +508,9 @@ async function main() {
   try {
     let html = fs.readFileSync('live_price.html', 'utf8');
     const json = JSON.stringify(data).replace(/</g, '\\u003c');
-    if (!html.includes('<!--DATA_INJECT-->')) throw new Error('placeholder missing');
-    html = html.replace('<!--DATA_INJECT-->', '<script>window.LIVE_DATA = ' + json + ';</script>');
+    const re = /<script>window\.LIVE_DATA = .*?<\/script>/s;
+    if (!re.test(html)) throw new Error('data script missing');
+    html = html.replace(re, '<script>window.LIVE_DATA = ' + json + ';</script>');
     fs.writeFileSync('live_price.html', html, 'utf8');
   } catch (e) { console.error('inject failed:', e.message); }
 
