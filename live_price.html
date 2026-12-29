@@ -386,9 +386,7 @@
 
 </div>
 
-<script>
-  document.write('<script src="live_data.js?v=' + Date.now() + '"><\/script>');
-</script>
+<script src="live_data.js"></script>
 <script>
   let HOURS = [9, 10, 11, 12, 13];
   let currentMode = 'h1';
@@ -611,10 +609,6 @@
         if (window.LIVE_DATA) {
                     HOURS = window.LIVE_DATA.hours;
                     ITEMS = window.LIVE_DATA.items;
-                    const last = HOURS[HOURS.length - 1];
-                    document.getElementById('hodate').textContent = 'ساعت ' + fa(last) + ':۰۰ — ' + window.LIVE_DATA.date;
-                    document.getElementById('rdate').textContent = window.LIVE_DATA.date;
-                    document.getElementById('lastHour').textContent = fa(last);
                     buildChart(currentMode);
                     renderSeg(currentMode);
                     renderBars(currentMode);
@@ -623,5 +617,23 @@
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
                     setInterval(() => location.reload(), 600000);
               </script>
-    </body>
+    <script>
+  // ساعت و تاریخ زنده — ساعت ایران، مستقل از فایل داده
+  (function () {
+    var dFmt = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: 'long', day: 'numeric' });
+    var tFmt = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hour12: false });
+    function tick() {
+      var n = new Date();
+      var d = dFmt.format(n);
+      var t = tFmt.format(n);
+      var ho = document.getElementById('hodate');
+      var rd = document.getElementById('rdate');
+      if (ho) ho.textContent = 'ساعت ' + t + ' — ' + d;
+      if (rd) rd.textContent = d;
+    }
+    tick();
+    setInterval(tick, 30000);
+  })();
+</script>
+</body>
 </html>
