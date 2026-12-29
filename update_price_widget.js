@@ -504,6 +504,15 @@ async function main() {
 
   saveData(data);
 
+  // Keep the page self-contained (works even when external scripts are blocked)
+  try {
+    let html = fs.readFileSync('live_price.html', 'utf8');
+    const json = JSON.stringify(data).replace(/</g, '\\u003c');
+    if (!html.includes('<!--DATA_INJECT-->')) throw new Error('placeholder missing');
+    html = html.replace('<!--DATA_INJECT-->', '<script>window.LIVE_DATA = ' + json + ';</script>');
+    fs.writeFileSync('live_price.html', html, 'utf8');
+  } catch (e) { console.error('inject failed:', e.message); }
+
   // Summary line
   const dStr = `${todayStr} — ساعت ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
   const parts = [];
