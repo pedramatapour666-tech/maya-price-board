@@ -327,7 +327,7 @@
   <div id="panel-report" class="panel" hidden>
     <div class="sec">
       <h2>گزارش</h2>
-      <span><span id="rdate">۱۹ آذر ۱۴۰۵</span> — ساعت ۹ تا <span id="lastHour">۱۳</span></span>
+      <span><span id="rdate">—</span> — ساعت <span id="firstHour">—</span> تا <span id="lastHour">—</span></span>
     </div>
 
     <div class="rwrap">
@@ -546,7 +546,7 @@
 
         document.getElementById('chartSub').textContent = m === 'h24'
           ? 'نمودار ایندکس — دیروز همان ساعت برابر ۱۰۰'
-          : 'نمودار ایندکس — ساعت ۹ برابر ۱۰۰ (مقیاس هر کالا خودش)';
+          : 'نمودار ایندکس — ساعت ' + fa(HOURS[0]) + ' برابر ۱۰۰ (مقیاس هر کالا خودش)';
         document.getElementById('indexMeta').innerHTML = m === 'h24'
           ? chartItems.map(it => `<span>${it.n}: دیروز ${num(it.h24base, it.dec)} · امروز ${num(it.p[it.p.length - 1], it.dec)}</span>`).join('')
           : '';
@@ -610,6 +610,12 @@
         if (window.LIVE_DATA) {
                     HOURS = window.LIVE_DATA.hours;
                     ITEMS = window.LIVE_DATA.items;
+                    var rdEl = document.getElementById('rdate');
+                    if (rdEl && window.LIVE_DATA.date) rdEl.textContent = window.LIVE_DATA.date;
+                    var fhEl = document.getElementById('firstHour');
+                    var lhEl = document.getElementById('lastHour');
+                    if (fhEl && HOURS.length) fhEl.textContent = fa(HOURS[0]);
+                    if (lhEl && HOURS.length) lhEl.textContent = fa(HOURS[HOURS.length - 1]);
                     buildChart(currentMode);
                     renderSeg(currentMode);
                     renderBars(currentMode);
@@ -628,9 +634,7 @@
       var d = dFmt.format(n);
       var t = tFmt.format(n);
       var ho = document.getElementById('hodate');
-      var rd = document.getElementById('rdate');
       if (ho) ho.textContent = 'ساعت ' + t + ' — ' + d;
-      if (rd) rd.textContent = d;
     }
     tick();
     setInterval(tick, 30000);
