@@ -345,6 +345,12 @@
               <div id="bars"></div>
             </div>
 
+      <div class="rcard">
+            <h3>وضعیت هر ساعت</h3>
+            <p class="sub">قیمت دلار هر ساعت؛ دایرهٔ خاکستری یعنی آن ساعت داده نداشت</p>
+            <div id="hourStatus"></div>
+          </div>
+
                   <details class="rcard" id="rulesBox">
                     <summary>قواعد و سیاست‌های اپ</summary>
                     <ul class="rules">
@@ -557,6 +563,28 @@
         ).join('');
   }
 
+
+  function renderHourStatus(){
+    var wrap = document.getElementById('hourStatus');
+    if (!wrap) return;
+    var dol = null;
+    for (var i = 0; i < ITEMS.length; i++) {
+      if (ITEMS[i].n.indexOf('دلار — تیجیو') === 0) { dol = ITEMS[i]; break; }
+    }
+    if (!dol) { wrap.innerHTML = '—'; return; }
+    var html = '';
+    for (var h = 0; h < HOURS.length; h++) {
+      var v = dol.p[h];
+      var ok = v !== null && v !== undefined;
+      html += '<div style="display:flex;align-items:center;gap:8px;padding:3px 0">' +
+        '<span style="width:9px;height:9px;border-radius:50%;display:inline-block;background:' + (ok ? '#1a7f4b' : '#c7ccc9') + '"></span>' +
+        '<span style="min-width:20px">' + HOURS[h] + '</span>' +
+        '<span style="margin-left:auto;font-variant-numeric:tabular-nums">' + (ok ? num(v, dol.dec || 0) : '—') + '</span>' +
+        '</div>';
+    }
+    wrap.innerHTML = html;
+  }
+
   function renderBars(m){
       m = m || currentMode;
       const key = m === 'h24' ? 'h24' : 'h1';
@@ -596,7 +624,7 @@
       document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
       document.querySelectorAll('.panel').forEach(p => { p.hidden = true; });
       document.getElementById(t.dataset.target).hidden = false;
-      if (t.dataset.target === 'panel-report') renderBars();
+      if (t.dataset.target === 'panel-report') { renderBars(); renderHourStatus(); }
           });
         });
 
@@ -620,6 +648,7 @@
                     buildChart(currentMode);
                     renderSeg(currentMode);
                     renderBars(currentMode);
+                    renderHourStatus();
                   }
 
           // Self-refresh every 10 minutes so an already-open window picks up the latest data
